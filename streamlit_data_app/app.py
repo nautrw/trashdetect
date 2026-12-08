@@ -11,6 +11,8 @@ dataset_dir = Path.cwd().parent.parent / "datasets" / "taco"
 data = check_det_dataset(dataset_dir / "data.yaml")
 names = data["names"]
 
+st.header("Dataset")
+
 @st.cache_data(show_time=False, show_spinner=False)
 def count_classes(data: dict) -> dict[str, Counter]:
     splits = ["train", "val", "test"]
@@ -105,5 +107,18 @@ with test_split_tab:
     fig = px.pie(test_split_df, names=test_split_df.Class, values=test_split_df.Total, title="Test Split Categories")
     st.plotly_chart(fig)
 
-model = YOLO(Path.cwd().parent / "runs" / "detect" / "train-4" / "weights" / "best.onnx")
-print(model.val(data=dataset_dir / "data.yaml"))
+
+st.header("Model Confusion Matrix")
+
+@st.cache_data(persist=True, show_time=False, show_spinner=False)
+def get_validation():
+    model = YOLO(Path.cwd().parent / "runs" / "detect" / "train-4" / "weights" / "best.onnx")
+    return model.val(data=dataset_dir / "data.yaml")
+
+model_val_data = get_validation()
+confusion_matrix = pd.DataFrame(model_val_data.confusion_matrix.matrix)
+confusion_matrix = confusion_matrix.rename(columns={**names, 18: 'Background'}, index={**names, 18: 'Background'})
+print(confusion_matrix)
+fig = px.imshow(confusion_matrix, text_auto=True, labels={"x": 'Actual', "y": 'Predicted'}, aspect='auto', color_continuous_scale="Viridis")
+fig.update_xaxes(tickangle=60)
+st.plotly_chart(fig)
