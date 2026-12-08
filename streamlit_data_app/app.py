@@ -118,7 +118,6 @@ def get_validation():
 model_val_data = get_validation()
 confusion_matrix = pd.DataFrame(model_val_data.confusion_matrix.matrix)
 confusion_matrix = confusion_matrix.rename(columns={**names, 18: 'Background'}, index={**names, 18: 'Background'})
-print(confusion_matrix)
 fig = px.imshow(confusion_matrix, text_auto=True, labels={"x": 'Actual', "y": 'Predicted'}, aspect='auto', color_continuous_scale="Viridis")
 fig.update_xaxes(tickangle=60)
 st.plotly_chart(fig)
