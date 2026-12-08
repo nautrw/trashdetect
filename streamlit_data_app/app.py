@@ -48,6 +48,8 @@ def count_classes(data: dict) -> dict[str, Counter]:
 
 classes_count = count_classes(data)
 
+st.metric(label="Total Samples", value=sum([sum(split.values()) for split in classes_count.values()]))
+
 splits = []
 values = []
 classes = []
@@ -90,6 +92,7 @@ fig.add_trace(
 
 st.plotly_chart(fig)
 
+st.subheader("Categories Per Split")
 overall_split_tab, train_split_tab, val_split_tab, test_split_tab = st.tabs(["Total", "Train", "Validation", "Testing"])
 with overall_split_tab:
     fig = px.pie(df, names=df.Class, values=df.Total, title="Overall Categories")
@@ -108,7 +111,7 @@ with test_split_tab:
     st.plotly_chart(fig)
 
 
-st.header("Model Confusion Matrix")
+st.header("Model Data")
 
 @st.cache_data(persist=True, show_time=False, show_spinner=False)
 def get_validation():
@@ -116,7 +119,15 @@ def get_validation():
     return model.val(data=dataset_dir / "data.yaml")
 
 model_val_data = get_validation()
+
+st.subheader("Metrics")
+for key, val in model_val_data.results_dict.items():
+    st.metric(label=key, value=val, border=True)
+
 confusion_matrix = pd.DataFrame(model_val_data.confusion_matrix.matrix)
+print(model_val_data)
+
+st.subheader("Confusion Matrix")
 confusion_matrix = confusion_matrix.rename(columns={**names, 18: 'Background'}, index={**names, 18: 'Background'})
 fig = px.imshow(confusion_matrix, text_auto=True, labels={"x": 'Actual', "y": 'Predicted'}, aspect='auto', color_continuous_scale="Viridis")
 fig.update_xaxes(tickangle=60)
